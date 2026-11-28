@@ -6,6 +6,7 @@ authors:
     given-names: "Yongda"
     orcid: "https://orcid.org/0000-0003-3307-7525"
 version: "1.0.1"
+date-released: "2026-11-28"
 doi: "10.5281/zenodo.24617814"
 license: "MIT"
 repository-code: "https://github.com/ydzhuastro/photoifu"
