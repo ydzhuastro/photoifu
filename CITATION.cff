@@ -4,6 +4,7 @@ title: "PhotoIFU"
 authors:
   - family-names: "Zhu"
     given-names: "Yongda"
-version: "0.1.0"
+    orcid: "https://orcid.org/0000-0003-3307-7525"
+version: "0.2.0"
 date-released: "2026-05-28"
 license: "MIT"

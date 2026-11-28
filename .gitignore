@@ -21,3 +21,9 @@ manuscript/
 private_outputs/
 production_outputs/
 fast_*SED*.py
+
+# fitter data and FSPS checkout (downloaded by `pixi run setup`)
+/data/
+/external/
+.pixi/
+fort.*

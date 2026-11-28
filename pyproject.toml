@@ -4,25 +4,71 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "photoifu"
-version = "0.1.0"
-description = "Public PhotoIFU workflow tools for pixel photometry, lightweight SED fitting, and resolved SED-map analysis."
+version = "0.2.0"
+description = "PhotoIFU: pixel-by-pixel SED fitting of PSF-matched imaging and resolved SED-map analysis."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [
-  { name = "Yongda Zhu" }
-]
-dependencies = [
-  "numpy",
-  "pandas",
-  "matplotlib",
-  "scikit-learn",
-  "PyYAML",
-]
+authors = [{ name = "Yongda Zhu" }]
+dependencies = ["numpy", "pandas", "matplotlib", "scikit-learn", "PyYAML", "scipy"]
 
 [project.optional-dependencies]
-stats = ["scipy"]
-sed = ["fsps"]
+fit = ["astro-prospector==1.3.0", "astro-sedpy==0.3.2", "fsps==0.4.7",
+       "nautilus-sampler==1.0.6", "jax==0.4.30", "jaxlib==0.4.30", "h5py", "astropy"]
+
+[project.scripts]
+photoifu-fit = "photoifu.fitting.run:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+# ---------------------------------------------------------------------------
+# pixi: `pixi install` builds everything, including python-fsps (needs gfortran)
+# ---------------------------------------------------------------------------
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["osx-arm64", "linux-64"]
+
+[tool.pixi.dependencies]
+python = "3.10.*"
+numpy = "1.26.*"
+scipy = "1.14.*"
+pandas = "2.2.*"
+matplotlib = "3.8.*"
+astropy = "6.1.*"
+h5py = "*"
+scikit-learn = "*"
+pyyaml = "*"
+pytest = "*"
+# build tools for python-fsps
+gfortran = "*"
+cmake = "*"
+ninja = "*"
+scikit-build-core = "0.7.*"
+setuptools-scm = "*"
+
+[tool.pixi.pypi-dependencies]
+astro-prospector = "==1.3.0"
+astro-sedpy = "==0.3.2"
+fsps = "==0.4.7"
+nautilus-sampler = "==1.0.6"
+jax = "==0.4.30"
+jaxlib = "==0.4.30"
+photoifu = { path = ".", editable = true }
+
+[tool.pixi.pypi-options]
+no-build-isolation = ["fsps"]
+
+[tool.pixi.activation.env]
+PHOTOIFU_DATA = "$PIXI_PROJECT_ROOT/data"
+SPS_HOME = "$PIXI_PROJECT_ROOT/external/fsps"
+OMP_NUM_THREADS = "1"
+
+[tool.pixi.tasks]
+get-data = "python -m photoifu.fitting.data"
+get-fsps = "python -m photoifu.fitting.data --fsps"
+fix-fsps = "python -m photoifu.fitting._fix_fsps_rpath"
+setup = { depends-on = ["get-data", "get-fsps", "fix-fsps"] }
+test = "pytest -q tests"
+demo = "python examples/run_analysis_only.py"
+demo-fit = "photoifu-fit examples/data/fit_demo_206183.csv --outdir examples/outputs/fit_demo --nproc 8 && python examples/check_fit_demo.py"

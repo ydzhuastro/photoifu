@@ -1,99 +1,111 @@
 # PhotoIFU
 
-`photoifu` treats PSF-matched multi-band imaging as a low-resolution photometric integral field unit. Each spatial pixel has a coarse SED. The package provides tools to create or load pixel-level photometry tables, run a lightweight public SED-fitting example, reconstruct resolved physical-property maps, identify pixel populations with GMM/PCA, and compare gas-selected apertures with the full fitted host distribution.
+`photoifu` treats PSF-matched multi-band imaging as a low-resolution photometric
+integral field unit: every spatial pixel has a coarse SED. The package fits the
+pixel SEDs with the same model used in the PhotoIFU paper (Zhu et al.), builds
+resolved maps of the fitted properties, groups pixels with GMM/PCA in
+physical-property space, and compares selected apertures with the rest of the
+host.
 
-## What this repo does
+## Install
 
-`photoifu` is organized around three steps:
-
-1. **Create pixel data products**  
-   Build a pixel-level photometry table from PSF-matched imaging, or load an existing table.
-2. **Fit pixel SEDs**  
-   Run a lightweight public FSPS-based SED-fitting example that writes an `all_params`-style table. This public fitter is intended for demonstration and reproducibility of the workflow structure, not as the private production pipeline used in the paper.
-3. **Analyze resolved SED outputs**  
-   Reconstruct maps, run robust-scaled PCA and Gaussian-mixture clustering in physical-property space, apply manual regions, and compare selected apertures with all valid fitted host pixels.
-
-## What this repo does not include yet
-
-This repo does not include the production fitting machinery.
-
-The public SED fitter included here is a lightweight reference implementation. A faster production implementation is planned for a later release. If you would like to apply the full workflow before then, please contact the maintainer; I am happy to discuss running the code or helping set up a comparable workflow.
-
-Emission-line maps require per-pixel best-fit spectra and are not produced by the default cached-table example.
-
-## Installation
+Everything installs with [pixi](https://pixi.sh) (macOS arm64 and Linux x86-64):
 
 ```bash
-python -m pip install -e .
+curl -fsSL https://pixi.sh/install.sh | bash   # once, if you do not have pixi
+git clone https://github.com/ydzhuastro/photoifu.git && cd photoifu
+pixi install       # Python env, including python-fsps compiled with gfortran
+pixi run setup     # download the Parrot emulator and clone the FSPS data
+pixi run test
 ```
 
-For analysis-only use, the core dependencies are NumPy, pandas, scikit-learn, matplotlib, and PyYAML. SciPy is optional and enables Mann-Whitney p-values in the region summaries.
+`pixi run setup` puts two files from Mathews et al. (2023) in `data/` (the
+stitched Parrot emulator, checked against its SHA-256, and the Gallazzi et al.
+2005 mass-metallicity table) and clones FSPS into `external/fsps`. The pixi
+environment points `PHOTOIFU_DATA` and `SPS_HOME` there.
 
-The SED-fitting demo may require optional FSPS dependencies:
+Without pixi: `pip install -e ".[fit]"` in a Python 3.10 environment with a
+Fortran compiler, then `python -m photoifu.fitting.data` and set `SPS_HOME` to
+an FSPS checkout.
+
+## Fit pixel SEDs
+
+Quick check with eight pixels of JADES 206183 (the Cosmic Ember) from the paper:
 
 ```bash
-python -m pip install -e ".[sed]"
+pixi run demo-fit   # about 4 minutes on 8 cores
 ```
 
-## Quickstart: analysis-only demo
+This fits `examples/data/fit_demo_206183.csv` with the paper settings and
+compares the results with the paper fits (`examples/check_fit_demo.py`). Stellar
+mass agrees to within 0.04 dex, and most paper values fall inside the new 68%
+intervals. The brightest pixel (S/N about 900) can miss, because 200 live points
+underestimate its posterior widths; use `--n-live 1000 --n-eff 5000` for such pixels.
+
+For your own catalog:
 
 ```bash
-python examples/run_analysis_only.py
+pixi run photoifu-fit my_catalog.csv --outdir fits/my_galaxy --nproc 8
 ```
 
-This uses the included compact 206183 example tables and writes:
+The catalog needs `ID`, a redshift column (`Z`, `z` or `z_phot`), and fluxes
+with errors in nJy (`F444W`, `F444W_e`, ...; see `FILTER_MAP` in
+`photoifu/fitting/run.py` for the supported HST and JWST bands). Bands with a
+non-positive error are ignored for that row.
 
-- `examples/outputs/206183_sed_maps.png`
-- `examples/outputs/206183_gmm_pca.png`
-- `examples/outputs/206183_region_comparisons.png`
-- `examples/outputs/206183_cluster_pixels.csv`
-- `examples/outputs/206183_region_summary.csv`
+The model is the Parrot/Prospector-beta model of Mathews et al. (2023): a
+seven-bin non-parametric SFH with a continuity prior, the Gallazzi et al.
+(2005) stellar mass-metallicity prior, a two-component dust attenuation model,
+nebular line and continuum emission with free gas-phase metallicity and fixed
+ionization parameter, dust and AGN-torus emission. Photometry comes from the
+neural-network emulator; posteriors are sampled with Nautilus.
 
-## End-to-end demo
+The defaults reproduce the fits in the paper. Options:
+
+| Option | Default (paper) | Meaning |
+|---|---|---|
+| `--sed-flux-scale` | 1000 | Fluxes are multiplied by this before fitting; masses and SFRs are scaled back |
+| `--zred-sigma` | 0.02 | Width of the redshift prior (truncated at +-0.1); `0` fixes z |
+| `--n-live`, `--n-eff` | 200, 2000 | Nautilus live points and effective sample size. Use 1000/5000 for bright pixels or binned elements |
+| `--mask-bands` | none | Leave bands out, e.g. `F210M,F200W` |
+| `--fix` | none | Fix free parameters, e.g. `log_fagn=-5` |
+| `--error-floor` | 0 | Fractional flux error added in quadrature |
+| `--seed` | 42 | Base seed; each object gets its own stream from (seed, ID) |
+| `--timeout-min` | 150 | Kill and skip an object that runs longer than this |
+
+The emulator's own test-set scatter is always added to the photometric errors
+in quadrature, as in the paper.
+
+Outputs in `--outdir`, for object `<ID>`:
+
+| File | Content |
+|---|---|
+| `em-<ID>.h5` | Prospector results file (chain in scaled-fit units) |
+| `em-<ID>-params.csv` | weighted 16/50/84th percentiles of all parameters; SFR in each SFH bin (`SFR_bin_<k>`, upper edge `SFR_bin_<k>_t` in Myr); `logmass` (surviving stellar mass), `log_ssfr` (0-30 Myr), `log_sfr_ratio0`; `chi2_map`, `ess`, `n_like`, `sampling_time_s` |
+| `em-<ID>-draws.npz` | 500 equal-weight joint posterior draws of the parameters and derived quantities |
+| `all_params.csv`, `status.csv`, `run_config.json` | all rows, run status per object, run settings |
+
+Fits restart where they stopped: objects with an existing `params.csv` are skipped.
+
+### Speed
+
+One model evaluation (13 NIRCam bands) takes 0.1 ms with the emulator and
+16 ms with direct FSPS on one Apple M4 Max core. A full pixel fit with the paper
+settings takes a median of 2-3 core-minutes, most of it spent by Nautilus on
+training its proposal networks rather than on the model.
+
+## Analyze resolved SED outputs
 
 ```bash
-python examples/run_end_to_end_206183.py
+pixi run demo      # examples/run_analysis_only.py with the included 206183 tables
 ```
 
-This demonstrates the full public workflow from pixel photometry to SED-fitting output and analysis products. The public fitter runs on a small representative subset by default. If FSPS is unavailable, the script falls back to the cached `examples/data/all_params_206183.csv` table and continues with the analysis-only part.
+This writes maps, the GMM/PCA clustering and region comparisons to
+`examples/outputs/`. The clustering uses only fitted physical properties
+(`logmass`, `log_ssfr`, `dust2`, `gas_logz`, `logSFRratio0`); pixel positions
+are used only to map the results back onto the image.
 
-When the SED-fitting step runs, it also writes:
-
-- `examples/outputs/206183_all_params_public_fit.csv`
-
-## Expected inputs
-
-### Pixel photometry table
-
-CSV columns include:
-
-- `ID`
-- `x`, `y`
-- `pixel_index`
-- NIRCam flux columns, e.g. `F090W`, `F115W`, `F150W`, `F200W`, `F277W`, `F356W`, `F444W`
-- matching uncertainty columns such as `e_F090W`
-- `keep_pixel`
-
-The photometry should already be PSF matched and placed on a common grid.
-
-### Per-pixel SED output table
-
-CSV columns include:
-
-- `ID`
-- `x`, `y`
-- `pixel_index`
-- `logmass`
-- `log_ssfr` or `logsSFR`
-- `dust2`
-- `gas_logz`
-- `logSFRratio0`
-
-If `log_ssfr` is absent, `photoifu` can compute it from `logSFR - logmass` when both columns are present.
-
-### Region YAML
-
-Manual regions can be boxes or circles:
+Regions are given as YAML boxes or circles:
 
 ```yaml
 regions:
@@ -106,36 +118,30 @@ regions:
     class: A
 ```
 
-The global comparison sample is not the union of the manual regions. It is all valid fitted host pixels after any target-level exclusions.
-
-## Example data
-
-The included 206183 example data are compact CSV-level products intended to demonstrate the public workflow. They do not include private mosaics. They are sufficient to run the analysis and, where optional dependencies are available, the lightweight public SED-fitting demo.
-
-Included files:
-
-- `examples/data/cut_image_206183.csv`
-- `examples/data/all_params_206183.csv`
-- `examples/data/regions_206183.yaml`
-
 ## Public API
 
 ```python
 from photoifu.io import load_pixel_table, load_sed_table
 from photoifu.cube import infer_grid, load_pixel_photometry, table_to_map
-from photoifu.sed import fit_sed_table
 from photoifu.analysis import build_property_maps, run_gmm_pca, compare_regions
 from photoifu.plotting import plot_sed_maps, plot_gmm_pca, plot_region_comparisons
 from photoifu.regions import load_regions, assign_region_labels
+from photoifu.fitting.run import main as fit       # same as the photoifu-fit command
 ```
 
-## Clustering design
-
-The GMM/PCA step deliberately excludes spatial information. The clustering features are SED-derived quantities such as `logmass`, `log_ssfr`, `dust2`, `gas_logz`, and `logSFRratio0`. Pixel coordinates are used only to reconstruct maps and relate clusters or manual regions back to the image.
+`photoifu.sed` is a small, dependency-light FSPS example kept for teaching; use
+`photoifu.fitting` for real fits.
 
 ## Citation
 
-If you use this workflow, please cite Zhu et al. submitted / in preparation until the final citation is available.
+Please cite Zhu et al. (PhotoIFU paper) and the software release on Zenodo, and
+Mathews et al. (2023) for the Parrot emulator, Johnson et al. (2021) for
+Prospector, Lange (2023) for Nautilus and Conroy et al. (2009, 2010) for FSPS.
+
+## Development note
+
+This package was developed with the assistance of Claude Code (Claude Opus 5.5).
+The workflow and outputs have been reviewed and verified by the author.
 
 ## License
 

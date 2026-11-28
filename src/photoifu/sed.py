@@ -1,8 +1,9 @@
 """Lightweight public SED-fitting demonstration.
 
-This module is intentionally small and transparent. It is not the private
-production fitting machinery used for the paper; it exists so the public
-example can show how pixel photometry becomes an ``all_params``-style table.
+This module is intentionally small and transparent. It shows how pixel
+photometry becomes an ``all_params``-style table. The fits in the paper use
+``photoifu.fitting`` (command ``photoifu-fit``), which should be used for
+science.
 """
 
 from __future__ import annotations
@@ -16,8 +17,9 @@ import pandas as pd
 from .io import validate_geometry
 
 FSPS_MESSAGE = (
-    "The SED-fitting example requires python-fsps/FSPS. Install the optional "
-    "sed dependencies or use the provided all_params_206183.csv for analysis-only mode."
+    "The SED-fitting example requires python-fsps/FSPS. Install the environment with "
+    "`pixi install` (or the `fit` extra) or use the provided all_params_206183.csv for "
+    "analysis-only mode."
 )
 
 FILTER_WAVELENGTH_UM = {
