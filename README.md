@@ -100,8 +100,14 @@ training its proposal networks rather than on the model.
 pixi run demo      # examples/run_analysis_only.py with the included 206183 tables
 ```
 
-This writes maps, the GMM/PCA clustering and region comparisons to
-`examples/outputs/`. The clustering uses only fitted physical properties
+The included tables are the paper products for JADES 206183 (the Cosmic Ember):
+the 7340 fitted pixels with their photometry (`cut_image_206183.csv`, which is
+also a valid `photoifu-fit` input), their fitted properties from the paper
+(`all_params_206183.csv`), and the regions A, B, C1 and C2 of the paper
+(`regions_206183.yaml`). The demo writes maps, the GMM/PCA clustering and region
+comparisons to `examples/outputs/`. Neighboring pixels are correlated after PSF
+matching, so the pixel-level p-values in the region summary are descriptive. The
+clustering uses only fitted physical properties
 (`logmass`, `log_ssfr`, `dust2`, `gas_logz`, `logSFRratio0`); pixel positions
 are used only to map the results back onto the image.
 
@@ -134,15 +140,24 @@ from photoifu.fitting.run import main as fit       # same as the photoifu-fit co
 
 ## Citation
 
-Please cite Zhu et al. (PhotoIFU paper) and the software release on Zenodo, and
-Mathews et al. (2023) for the Parrot emulator, Johnson et al. (2021) for
-Prospector, Lange (2023) for Nautilus and Conroy et al. (2009, 2010) for FSPS.
+Please cite Zhu et al. (PhotoIFU paper) and the software release on Zenodo,
+[doi:10.5281/zenodo.24617814](https://doi.org/10.5281/zenodo.24617814), and Mathews et al. (2023) for
+the Parrot emulator, Johnson et al. (2021) for Prospector, Lange (2023) for
+Nautilus and Conroy et al. (2009, 2010) for FSPS.
 
 ## Development note
 
-This package was developed with the assistance of Claude Code (Claude Opus 5.5).
-The workflow and outputs have been reviewed and verified by the author.
+This package was developed with the assistance of Codex (GPT-5.6 Sol) and
+Claude Code (Claude Opus 5.5). The workflow and outputs have been reviewed and
+verified by the author.
 
 ## License
 
 MIT. See `LICENSE`.
+
+The emulator model, priors and FSPS source in `photoifu/fitting/` (`emulator.py`,
+`priors.py`, `sps.py`, `fsps_model.py`) are adapted from the code of Mathews et
+al. (2023), https://github.com/elijahmathews/MathewsEtAl2023, Copyright (c) 2023
+Elijah Mathews, MIT License (see `LICENSE`). The Parrot
+emulator file is not included in this repository; `pixi run setup` downloads it
+from that repository.

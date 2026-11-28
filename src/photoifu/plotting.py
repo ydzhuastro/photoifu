@@ -76,7 +76,7 @@ def plot_resolved_maps(
     fig, axes = plt.subplots(1, len(ordered) + 1, figsize=(3.1 * (len(ordered) + 1), 3.4), constrained_layout=True)
 
     axes[0].imshow(make_rgb_image(pixel_table, image_shape=image_shape), origin="lower")
-    axes[0].set_title("synthetic NIRCam")
+    axes[0].set_title("NIRCam RGB")
     axes[0].set_xticks([])
     axes[0].set_yticks([])
 

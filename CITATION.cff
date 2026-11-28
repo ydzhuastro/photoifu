@@ -1,10 +1,11 @@
 cff-version: 1.2.0
-message: "If you use this workflow, please cite the associated Zhu et al. paper when available."
+message: "If you use this software, please cite the PhotoIFU paper (Zhu et al.) and this software release."
 title: "PhotoIFU"
 authors:
   - family-names: "Zhu"
     given-names: "Yongda"
     orcid: "https://orcid.org/0000-0003-3307-7525"
-version: "0.2.0"
-date-released: "2026-05-28"
+version: "1.0.1"
+doi: "10.5281/zenodo.24617814"
 license: "MIT"
+repository-code: "https://github.com/ydzhuastro/photoifu"

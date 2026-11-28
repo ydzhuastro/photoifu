@@ -2,10 +2,14 @@
 
 Ported from the code used for Zhu et al. (PhotoIFU paper); they follow the
 Parrot/Prospector-beta setup of Mathews et al. (2023). Changes from the paper
-code: ``-np.inf`` is written as ``-np.inf`` (removed in NumPy 2), and the scalar
+code: ``-np.infty`` (removed in NumPy 2) is written as ``-np.inf``, and the scalar
 branch of ``FastTruncatedNormal`` returns ``-inf`` outside its bounds instead
 of ``None``. Nested sampling only evaluates the prior inside its bounds, so
 neither change affects a fit.
+
+Adapted from the code of Mathews et al. (2023),
+https://github.com/elijahmathews/MathewsEtAl2023, Copyright (c) 2023 Elijah
+Mathews, MIT License (see LICENSE).
 """
 
 import numpy as np

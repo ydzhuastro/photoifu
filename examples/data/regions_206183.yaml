@@ -1,38 +1,38 @@
 regions:
-  A1:
-    shape: box
-    xmin: 31
-    xmax: 44
-    ymin: 31
-    ymax: 43
-    class: A
-  A2:
-    shape: box
-    xmin: 36
-    xmax: 51
-    ymin: 22
-    ymax: 32
-    class: A
   B:
     shape: box
-    xmin: 13
-    xmax: 24
-    ymin: 34
-    ymax: 47
+    xmin: 64
+    xmax: 74
+    ymin: 75
+    ymax: 87
     class: B
-  C:
+  A:
     shape: box
-    xmin: 24
-    xmax: 35
-    ymin: 19
-    ymax: 29
+    xmin: 60
+    xmax: 72
+    ymin: 58
+    ymax: 70
+    class: A
+  C1:
+    shape: box
+    xmin: 35
+    xmax: 50
+    ymin: 75
+    ymax: 87
+    class: C
+  C2:
+    shape: box
+    xmin: 60
+    xmax: 72
+    ymin: 23
+    ymax: 35
     class: C
 exclude_regions: {}
 region_classes:
   A:
-    - A1
-    - A2
+  - A
   B:
-    - B
+  - B
   C:
-    - C
+  - C1
+  - C2

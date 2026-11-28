@@ -67,7 +67,7 @@ def _flux_columns(table: pd.DataFrame) -> list[str]:
 
 
 def _uncertainty_column(flux_column: str, table: pd.DataFrame) -> str | None:
-    for candidate in (f"e_{flux_column}", f"{flux_column}_err", f"{flux_column}_unc"):
+    for candidate in (f"{flux_column}_e", f"e_{flux_column}", f"{flux_column}_err", f"{flux_column}_unc"):
         if candidate in table.columns:
             return candidate
     return None
@@ -205,7 +205,7 @@ def fit_sed_table(
     pixel_table: pd.DataFrame,
     output_path: str | Path | None = None,
     max_pixels: int | None = 40,
-    redshift: float = 7.0,
+    redshift: float | None = None,
 ) -> pd.DataFrame:
     """Fit a small public FSPS demonstration grid to a pixel photometry table.
 
@@ -219,6 +219,11 @@ def fit_sed_table(
     if selected.empty:
         raise ValueError("No valid pixels were selected for SED fitting.")
 
+    if redshift is None:
+        zcol = next((c for c in ("Z", "z", "z_phot") if c in pixel_table.columns), None)
+        if zcol is None:
+            raise ValueError("Pass redshift= or include a Z column in the pixel table.")
+        redshift = float(pd.to_numeric(pixel_table[zcol]).median())
     grid = _build_fsps_grid(bands, redshift=redshift)
     rows = []
     for _, row in selected.iterrows():

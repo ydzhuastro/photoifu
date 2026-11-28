@@ -3,6 +3,10 @@
 Ported from the PhotoIFU paper code. ``build_model_emulator`` adds options for
 the redshift prior and for fixing parameters; with its defaults it builds the
 exact model used for the paper fits.
+
+Adapted from the code of Mathews et al. (2023),
+https://github.com/elijahmathews/MathewsEtAl2023, Copyright (c) 2023 Elijah
+Mathews, MIT License (see LICENSE).
 """
 
 from functools import partial
